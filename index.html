@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediAlert - Smart Medicine Alert</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="authPage">
+    <div class="auth-box">
+        <h1>💊 MediAlert</h1>
+        <p>Smart Medicine Alert System</p>
+
+        <div id="loginBox">
+            <h2>Login</h2>
+            <form id="loginForm">
+                <input type="email" id="loginEmail"
+                    placeholder="Email Address" required>
+                <input type="password" id="loginPassword"
+                    placeholder="Password" required>
+                <button type="submit">Login</button>
+            </form>
+            <p>New user? <a href="#" id="showSignup">Create Account</a></p>
+        </div>
+
+        <div id="signupBox" style="display:none;">
+            <h2>Sign Up</h2>
+            <form id="signupForm">
+                <input type="text" id="signupName"
+                    placeholder="Full Name" required>
+                <input type="email" id="signupEmail"
+                    placeholder="Email Address" required>
+                <input type="password" id="signupPassword"
+                    placeholder="Create Password" required>
+                <button type="submit">Create Account</button>
+            </form>
+            <p>Already registered? <a href="#" id="showLogin">Login</a></p>
+        </div>
+    </div>
+</div>
+
+<div id="mainApp" style="display:none;">
+
+<header>
+    <h2>💊 MediAlert</h2>
+    <nav>
+        <a href="#">Home</a>
+        <a href="#dashboard">Dashboard</a>
+        <a href="#medicine">My Medicines</a>
+        <a href="#history">History</a>
+        <button id="logoutBtn">Logout</button>
+    </nav>
+</header>
+
+<main>
+
+<section class="welcome">
+    <h1>Smart Medicine Alert System</h1>
+    <p>Never miss your medicine on time.</p>
+</section>
+
+<section class="dashboard" id="dashboard">
+    <h2>Your Dashboard</h2>
+    <div class="cards">
+        <div class="card">
+            <h3>Total Medicines</h3>
+            <p id="totalMedicines">0</p>
+        </div>
+        <div class="card">
+            <h3>Today's Reminders</h3>
+            <p id="totalReminders">0</p>
+        </div>
+        <div class="card">
+            <h3>Medicines Taken</h3>
+            <p id="totalTaken">0</p>
+        </div>
+    </div>
+</section>
+
+<section class="medicine-section" id="medicine">
+    <h2>➕ Add New Medicine</h2>
+    <form id="medicineForm">
+        <label>Medicine Name</label>
+        <input type="text" id="medicineName"
+            placeholder="Enter medicine name" required>
+
+        <label>Dosage</label>
+        <input type="text" id="dosage"
+            placeholder="Enter dosage" required>
+
+        <label>Reminder Time</label>
+        <input type="time" id="medicineTime" required>
+
+        <button type="submit">Save Medicine</button>
+    </form>
+</section>
+
+<section class="medicine-section">
+    <h2>My Medicines</h2>
+    <div id="medicineList">
+        <p>No medicines added yet.</p>
+    </div>
+</section>
+
+<section class="medicine-section" id="history">
+    <h2>Medicine History</h2>
+    <div id="medicineHistory">
+        <p>No history available.</p>
+    </div>
+</section>
+
+</main>
+
+<footer>
+    <p>© 2026 MediAlert | Smart Medicine Alert System</p>
+</footer>
+
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
