@@ -1,14 +1,10 @@
-// SMART MEDICINE ALERT SYSTEM
+/* =====================================
+   MEDIALERT - SMART MEDICINE ALERT
+   Complete JavaScript
+===================================== */
 
-// 1. LOAD SAVED DATA
-let medicines = JSON.parse(localStorage.getItem("medicines")) || [];
-let history = JSON.parse(localStorage.getItem("medicineHistory")) || [];
+// 1. GET HTML ELEMENTS
 
-let notifiedReminders = new Set();
-
-const form = document.getElementById("medicineForm");
-
-// 2. ACCOUNT SYSTEM
 const authPage = document.getElementById("authPage");
 const mainApp = document.getElementById("mainApp");
 
@@ -20,352 +16,383 @@ const signupBox = document.getElementById("signupBox");
 
 const showSignup = document.getElementById("showSignup");
 const showLogin = document.getElementById("showLogin");
+
 const logoutBtn = document.getElementById("logoutBtn");
 
-function showMainApp() {
+const medicineForm = document.getElementById("medicineForm");
+const medicineName = document.getElementById("medicineName");
+const dosage = document.getElementById("dosage");
+const medicineTime = document.getElementById("medicineTime");
+
+const medicineList = document.getElementById("medicineList");
+const medicineHistory = document.getElementById("medicineHistory");
+
+const totalMedicines = document.getElementById("totalMedicines");
+const totalReminders = document.getElementById("totalReminders");
+const totalTaken = document.getElementById("totalTaken");
+
+
+// 2. LOAD SAVED DATA
+
+let medicines = JSON.parse(
+    localStorage.getItem("medicines") || "[]"
+);
+
+let history = JSON.parse(
+    localStorage.getItem("medicineHistory") || "[]"
+);
+
+let notifiedReminders = new Set(
+    JSON.parse(localStorage.getItem("notifiedReminders") || "[]")
+);
+
+let users = JSON.parse(
+    localStorage.getItem("mediAlertUsers") || "[]"
+);
+
+
+// 3. SAVE DATA
+
+function saveData() {
+    localStorage.setItem("medicines", JSON.stringify(medicines));
+    localStorage.setItem("medicineHistory", JSON.stringify(history));
+    localStorage.setItem(
+        "notifiedReminders",
+        JSON.stringify([...notifiedReminders])
+    );
+}
+
+
+// 4. LOGIN AND SIGNUP PAGE
+
+showSignup.addEventListener("click", function(event) {
+    event.preventDefault();
+
+    loginBox.style.display = "none";
+    signupBox.style.display = "block";
+});
+
+showLogin.addEventListener("click", function(event) {
+    event.preventDefault();
+
+    signupBox.style.display = "none";
+    loginBox.style.display = "block";
+});
+
+
+// 5. CREATE ACCOUNT
+
+signupForm.addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    const name = document.getElementById("signupName").value.trim();
+    const email = document.getElementById("signupEmail").value.trim().toLowerCase();
+    const password = document.getElementById("signupPassword").value;
+
+    if (users.some(user => user.email === email)) {
+        alert("This email is already registered.");
+        return;
+    }
+
+    users.push({
+        name: name,
+        email: email,
+        password: password
+    });
+
+    localStorage.setItem("mediAlertUsers", JSON.stringify(users));
+
+    alert("Account created successfully! Please login.");
+
+    signupForm.reset();
+
+    signupBox.style.display = "none";
+    loginBox.style.display = "block";
+});
+
+
+// 6. LOGIN
+
+loginForm.addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+    const password = document.getElementById("loginPassword").value;
+
+    const user = users.find(function(item) {
+        return item.email === email && item.password === password;
+    });
+
+    if (!user) {
+        alert("Invalid email or password.");
+        return;
+    }
+
+    localStorage.setItem("loggedInUser", JSON.stringify({
+        name: user.name,
+        email: user.email
+    }));
+
+    loginForm.reset();
+
+    startApplication();
+});
+
+
+// 7. SHOW MAIN APPLICATION
+
+function startApplication() {
+
+    const savedUser = localStorage.getItem("loggedInUser");
+
+    if (!savedUser) {
+        authPage.style.display = "flex";
+        mainApp.style.display = "none";
+        return;
+    }
+
     authPage.style.display = "none";
     mainApp.style.display = "block";
 
     displayMedicines();
     displayHistory();
     updateDashboard();
+
+    checkMedicineReminders();
+    checkMissedMedicines();
+
+    registerServiceWorker();
 }
 
-function showAuthPage() {
+
+// 8. LOGOUT
+
+logoutBtn.addEventListener("click", function() {
+
+    localStorage.removeItem("loggedInUser");
+
+    authPage.style.display = "flex";
     mainApp.style.display = "none";
-    authPage.style.display = "block";
-}
 
-// SHOW SIGNUP
-if (showSignup) {
-    showSignup.addEventListener("click", function(event) {
-        event.preventDefault();
-        loginBox.style.display = "none";
-        signupBox.style.display = "block";
-    });
-}
+    alert("You have logged out successfully.");
+});
 
-// SHOW LOGIN
-if (showLogin) {
-    showLogin.addEventListener("click", function(event) {
-        event.preventDefault();
-        signupBox.style.display = "none";
-        loginBox.style.display = "block";
-    });
-}
 
-// CREATE ACCOUNT
-if (signupForm) {
-    signupForm.addEventListener("submit", function(event) {
-        event.preventDefault();
+// 9. ADD NEW MEDICINE
 
-        const name = document.getElementById("signupName").value.trim();
-        const email = document.getElementById("signupEmail").value.trim().toLowerCase();
-        const password = document.getElementById("signupPassword").value;
+medicineForm.addEventListener("submit", function(event) {
+    event.preventDefault();
 
-        let users = JSON.parse(localStorage.getItem("users")) || [];
+    const name = medicineName.value.trim();
+    const dose = dosage.value.trim();
+    const time = medicineTime.value;
 
-        if (!name || !email || !password) {
-            alert("Please fill all details.");
-            return;
-        }
-
-        if (password.length < 6) {
-            alert("Password must be at least 6 characters.");
-            return;
-        }
-
-        const existingUser = users.find(user => user.email === email);
-
-        if (existingUser) {
-            alert("Account already exists. Please Login.");
-            return;
-        }
-
-        users.push({
-            name: name,
-            email: email,
-            password: password
-        });
-
-        localStorage.setItem("users", JSON.stringify(users));
-        localStorage.setItem("loggedInUser", email);
-
-        signupForm.reset();
-
-        alert("Account created successfully!");
-
-        showMainApp();
-    });
-}
-
-// LOGIN ACCOUNT
-if (loginForm) {
-    loginForm.addEventListener("submit", function(event) {
-        event.preventDefault();
-
-        const email = document.getElementById("loginEmail").value.trim().toLowerCase();
-        const password = document.getElementById("loginPassword").value;
-
-        let users = JSON.parse(localStorage.getItem("users")) || [];
-
-        const user = users.find(function(item) {
-            return item.email === email && item.password === password;
-        });
-
-        if (!user) {
-            alert("Invalid Email or Password.");
-            return;
-        }
-
-        localStorage.setItem("loggedInUser", email);
-
-        loginForm.reset();
-
-        alert("Login successful!");
-
-        showMainApp();
-    });
-}
-
-// LOGOUT
-if (logoutBtn) {
-    logoutBtn.addEventListener("click", function() {
-        localStorage.removeItem("loggedInUser");
-        showAuthPage();
-        alert("Logged out successfully!");
-    });
-}
-
-// CHECK LOGIN STATUS
-const loggedInUser = localStorage.getItem("loggedInUser");
-
-if (loggedInUser) {
-    const users = JSON.parse(localStorage.getItem("users")) || [];
-
-    if (users.some(user => user.email === loggedInUser)) {
-        showMainApp();
-    } else {
-        localStorage.removeItem("loggedInUser");
-        showAuthPage();
-    }
-} else {
-    showAuthPage();
-}
-
-// 3. SAVE DATA
-function saveData() {
-    localStorage.setItem("medicines", JSON.stringify(medicines));
-    localStorage.setItem("medicineHistory", JSON.stringify(history));
-}
-
-// 4. DASHBOARD
-function updateDashboard() {
-    const total = document.getElementById("totalMedicines");
-    const reminders = document.getElementById("totalReminders");
-    const taken = document.getElementById("totalTaken");
-
-    if (total) total.textContent = medicines.length;
-    if (reminders) reminders.textContent = medicines.length;
-
-    if (taken) {
-        const today = new Date().toLocaleDateString();
-
-        taken.textContent = history.filter(item =>
-            item.status === "Taken" && item.date === today
-        ).length;
-    }
-}
-
-// 5. DISPLAY MEDICINES
-function displayMedicines() {
-    const list = document.getElementById("medicineList");
-
-    if (!list) return;
-
-    list.innerHTML = "";
-
-    if (medicines.length === 0) {
-        list.textContent = "No medicines added yet.";
-        updateDashboard();
+    if (!name || !dose || !time) {
+        alert("Please fill all medicine details.");
         return;
     }
 
-    medicines.forEach((medicine, index) => {
-        const item = document.createElement("div");
-        item.className = "medicine-item";
+    medicines.push({
+        id: Date.now(),
+        name: name,
+        dosage: dose,
+        time: time
+    });
+
+    saveData();
+
+    medicineForm.reset();
+
+    displayMedicines();
+    updateDashboard();
+
+    alert("Medicine saved successfully!");
+});
+
+
+// 10. DISPLAY MEDICINES
+
+function displayMedicines() {
+
+    medicineList.innerHTML = "";
+
+    if (medicines.length === 0) {
+        medicineList.textContent = "No medicines added yet.";
+        return;
+    }
+
+    medicines.forEach(function(medicine, index) {
+
+        const card = document.createElement("div");
+        card.className = "card";
 
         const name = document.createElement("h3");
         name.textContent = medicine.name;
 
-        const dosage = document.createElement("p");
-        dosage.textContent = "Dosage: " + medicine.dosage;
+        const dose = document.createElement("p");
+        dose.textContent = "Dosage: " + medicine.dosage;
 
         const time = document.createElement("p");
-        time.textContent = "Reminder: " + medicine.time;
+        time.textContent = "Reminder Time: " + medicine.time;
 
         const takenButton = document.createElement("button");
         takenButton.textContent = "Mark as Taken";
-        takenButton.onclick = function() {
+
+        takenButton.addEventListener("click", function() {
             markTaken(index);
-        };
+        });
 
         const deleteButton = document.createElement("button");
         deleteButton.textContent = "Delete";
-        deleteButton.onclick = function() {
+
+        deleteButton.addEventListener("click", function() {
             deleteMedicine(index);
-        };
-
-        item.append(name, dosage, time, takenButton, deleteButton);
-        list.appendChild(item);
-    });
-
-    updateDashboard();
-}
-
-// 6. ADD MEDICINE
-if (form) {
-    form.addEventListener("submit", function(event) {
-        event.preventDefault();
-
-        const name = document.getElementById("medicineName").value.trim();
-        const dosage = document.getElementById("dosage").value.trim();
-        const time = document.getElementById("medicineTime").value;
-
-        if (!name || !dosage || !time) {
-            alert("Please fill all details.");
-            return;
-        }
-
-        medicines.push({
-            name: name,
-            dosage: dosage,
-            time: time
         });
 
-        saveData();
-        displayMedicines();
-        form.reset();
+        card.appendChild(name);
+        card.appendChild(dose);
+        card.appendChild(time);
+        card.appendChild(takenButton);
+        card.appendChild(deleteButton);
 
-        alert("Medicine added successfully!");
+        medicineList.appendChild(card);
     });
 }
 
-// 7. MARK AS TAKEN
+
+// 11. MARK MEDICINE AS TAKEN
+
 function markTaken(index) {
+
     const medicine = medicines[index];
 
     if (!medicine) return;
 
     const today = new Date().toLocaleDateString();
 
+    const alreadyTaken = history.some(function(item) {
+        return item.id === medicine.id &&
+               item.date === today &&
+               item.status === "Taken";
+    });
+
+    if (alreadyTaken) {
+        alert("This medicine is already marked as Taken today.");
+        return;
+    }
+
     history.push({
+        id: medicine.id,
         name: medicine.name,
+        dosage: medicine.dosage,
+        time: medicine.time,
         status: "Taken",
         date: today
     });
 
     saveData();
+
     displayHistory();
     updateDashboard();
 
-    alert(medicine.name + " marked as Taken!");
+    alert("Medicine marked as Taken!");
 }
 
-// 8. DELETE MEDICINE
+
+// 12. DELETE MEDICINE
+
 function deleteMedicine(index) {
-    if (confirm("Do you want to delete this medicine?")) {
-        medicines.splice(index, 1);
-        saveData();
-        displayMedicines();
-    }
+
+    const confirmDelete = confirm(
+        "Are you sure you want to delete this medicine?"
+    );
+
+    if (!confirmDelete) return;
+
+    medicines.splice(index, 1);
+
+    saveData();
+
+    displayMedicines();
+    updateDashboard();
 }
 
-// 9. MEDICINE HISTORY
+
+// 13. DISPLAY MEDICINE HISTORY
+
 function displayHistory() {
-    const historyList = document.getElementById("medicineHistory");
 
-    if (!historyList) return;
-
-    historyList.innerHTML = "";
+    medicineHistory.innerHTML = "";
 
     if (history.length === 0) {
-        historyList.textContent = "No history available.";
+        medicineHistory.textContent = "No history available.";
         return;
     }
 
-    history.forEach(function(item) {
-        const entry = document.createElement("p");
+    history.slice().reverse().forEach(function(item) {
 
-        entry.textContent =
-            item.name + " - " +
-            item.status + " - " +
-            item.date;
+        const record = document.createElement("div");
+        record.className = "card";
 
-        historyList.appendChild(entry);
+        const name = document.createElement("h3");
+        name.textContent = item.name;
+
+        const status = document.createElement("p");
+        status.textContent = "Status: " + item.status;
+
+        const date = document.createElement("p");
+        date.textContent = "Date: " + item.date;
+
+        record.appendChild(name);
+        record.appendChild(status);
+        record.appendChild(date);
+
+        medicineHistory.appendChild(record);
     });
 }
 
-// 10. MISSED MEDICINE CHECK
 
-function checkMissedMedicines() {
+// 14. UPDATE DASHBOARD
 
-    const now = new Date();
+function updateDashboard() {
 
-    const currentMinutes =
-        now.getHours() * 60 + now.getMinutes();
+    const today = new Date().toLocaleDateString();
 
-    const today = now.toLocaleDateString();
-
-    medicines.forEach(function(medicine) {
-
-        const alreadyTaken = history.some(item =>
-            item.name === medicine.name &&
-            item.date === today &&
-            item.status === "Taken"
-        );
-
-        const alreadyMissed = history.some(item =>
-            item.name === medicine.name &&
-            item.date === today &&
-            item.status === "Missed"
-        );
-
-        const parts = medicine.time.split(":");
-
-        const medicineMinutes =
-            Number(parts[0]) * 60 + Number(parts[1]);
-
-        if (
-            currentMinutes - medicineMinutes >= 15 &&
-            !alreadyTaken &&
-            !alreadyMissed
-        ) {
-
-            history.push({
-                name: medicine.name,
-                status: "Missed",
-                date: today
-            });
-
-            saveData();
-            displayHistory();
-            updateDashboard();
-        }
+    const todayHistory = history.filter(function(item) {
+        return item.date === today;
     });
+
+    const takenCount = todayHistory.filter(function(item) {
+        return item.status === "Taken";
+    }).length;
+
+    totalMedicines.textContent = medicines.length;
+
+    totalReminders.textContent = medicines.length;
+
+    totalTaken.textContent = takenCount;
 }
 
-// 11. ENABLE NOTIFICATIONS
+
+// 15. REGISTER SERVICE WORKER
 
 async function registerServiceWorker() {
+
     if (!("serviceWorker" in navigator)) {
-        throw new Error("Service Worker is not supported.");
+        console.log("Service Worker is not supported.");
+        return null;
     }
 
-    await navigator.serviceWorker.register("./sw.js");
-
-    return await navigator.serviceWorker.ready;
+    try {
+        return await navigator.serviceWorker.register("./sw.js");
+    } catch (error) {
+        console.error("Service Worker registration failed:", error);
+        return null;
+    }
 }
+
+
+// 16. ENABLE NOTIFICATIONS BUTTON
 
 const notificationButton = document.createElement("button");
 
@@ -377,29 +404,36 @@ notificationButton.style.color = "white";
 notificationButton.style.border = "none";
 notificationButton.style.borderRadius = "6px";
 
-document.body.appendChild(notificationButton);
+document.querySelector("header").appendChild(notificationButton);
 
 notificationButton.addEventListener("click", async function() {
+
+    if (!("Notification" in window)) {
+        alert("Notifications are not supported in this browser.");
+        return;
+    }
+
     try {
-        if (!("Notification" in window)) {
-            alert("Notifications are not supported.");
-            return;
-        }
 
         const permission = await Notification.requestPermission();
 
         if (permission !== "granted") {
-            alert("Please allow notifications.");
+            alert("Please allow notifications in browser settings.");
             return;
         }
 
         const registration = await registerServiceWorker();
 
-await registration.showNotification("MediAlert Test", {
-    body: "Mobile notification is working!"
-});
+        if (!registration) {
+            alert("Service Worker could not be registered.");
+            return;
+        }
 
-alert("Notifications enabled successfully!");
+        await registration.showNotification("MediAlert Test", {
+            body: "Notifications are enabled successfully!"
+        });
+
+        alert("Notifications enabled successfully!");
 
     } catch (error) {
         console.error(error);
@@ -408,62 +442,63 @@ alert("Notifications enabled successfully!");
 });
 
 
-// 12. CHECK MEDICINE REMINDERS
+// 17. CHECK MEDICINE REMINDERS
 
 async function checkMedicineReminders() {
-if (
-    medicine.time <= currentTime &&
-    !notifiedReminders.has(key) &&
-    !history.some(item =>
-        item.name === medicine.name &&
-        item.date === today &&
-        item.status === "Taken"
-    ) &&
-    !history.some(item =>
-        item.name === medicine.name &&
-        item.date === today &&
-        item.status === "Missed"
-    )
-) {
+
+    if (
+        !("Notification" in window) ||
+        Notification.permission !== "granted"
+    ) {
         return;
     }
 
     try {
+
         const registration = await navigator.serviceWorker.ready;
 
         const now = new Date();
 
-        const currentTime =
-            String(now.getHours()).padStart(2, "0") + ":" +
-            String(now.getMinutes()).padStart(2, "0");
-
         const today = now.toLocaleDateString();
+
+        const currentMinutes =
+            now.getHours() * 60 + now.getMinutes();
 
         for (const medicine of medicines) {
 
+            const parts = medicine.time.split(":");
+
+            const medicineMinutes =
+                Number(parts[0]) * 60 + Number(parts[1]);
+
+            const difference = currentMinutes - medicineMinutes;
+
             const key =
-                medicine.name + "-" + today + "-" + medicine.time;
+                medicine.id + "-" + today + "-" + medicine.time;
+
+            const alreadyHandled = history.some(function(item) {
+                return item.id === medicine.id &&
+                       item.date === today &&
+                       (item.status === "Taken" || item.status === "Missed");
+            });
 
             if (
-                medicine.time === currentTime &&
-                !notifiedReminders.has(key)
+                difference >= 0 &&
+                difference <= 15 &&
+                !notifiedReminders.has(key) &&
+                !alreadyHandled
             ) {
 
-                notifiedReminders.add(key);
+                await registration.showNotification(
+                    "Medicine Reminder",
+                    {
+                        body: "Time for your medicine: " + medicine.name,
+                        tag: key
+                    }
+                );
 
-                try {
-                    await registration.showNotification(
-                        "Medicine Reminder",
-                        {
-                            body: "Time for your scheduled medicine: " +
-                                medicine.name,
-                            tag: key
-                        }
-                    );
-                } catch (error) {
-                    notifiedReminders.delete(key);
-                    console.error(error);
-                }
+                notifiedReminders.add(key);
+                saveData();
             }
         }
 
@@ -471,18 +506,77 @@ if (
         console.error("Reminder error:", error);
     }
 }
-// 13. START APPLICATION
-function startApplication() {
-    displayMedicines();
-    displayHistory();
-    updateDashboard();
-    checkMissedMedicines();
+
+
+// 18. CHECK MISSED MEDICINES
+
+function checkMissedMedicines() {
+
+    const now = new Date();
+
+    const today = now.toLocaleDateString();
+
+    const currentMinutes =
+        now.getHours() * 60 + now.getMinutes();
+
+    let changed = false;
+
+    medicines.forEach(function(medicine) {
+
+        const parts = medicine.time.split(":");
+
+        const medicineMinutes =
+            Number(parts[0]) * 60 + Number(parts[1]);
+
+        const difference = currentMinutes - medicineMinutes;
+
+        const alreadyHandled = history.some(function(item) {
+            return item.id === medicine.id &&
+                   item.date === today &&
+                   (item.status === "Taken" || item.status === "Missed");
+        });
+
+        if (difference > 15 && !alreadyHandled) {
+
+            history.push({
+                id: medicine.id,
+                name: medicine.name,
+                dosage: medicine.dosage,
+                time: medicine.time,
+                status: "Missed",
+                date: today
+            });
+
+            changed = true;
+        }
+    });
+
+    if (changed) {
+        saveData();
+        displayHistory();
+        updateDashboard();
+    }
 }
+
+
+// 19. START APPLICATION
 
 startApplication();
 
-setInterval(checkMedicineReminders, 10000);
-setInterval(checkMissedMedicines, 60000);
+
+// 20. AUTOMATIC REMINDER CHECK
+
+setInterval(function() {
+
+    if (localStorage.getItem("loggedInUser")) {
+        checkMedicineReminders();
+        checkMissedMedicines();
+    }
+
+}, 10000);
+
+
+// 21. WELCOME MESSAGE
 
 function showMessage() {
     alert("Welcome to Smart Medicine Alert System!");
