@@ -385,9 +385,13 @@ notificationButton.addEventListener("click", async function() {
             return;
         }
 
-        await registerServiceWorker();
+        const registration = await registerServiceWorker();
 
-        alert("Notifications enabled successfully!");
+await registration.showNotification("MediAlert Test", {
+    body: "Mobile notification is working!"
+});
+
+alert("Notifications enabled successfully!");
 
     } catch (error) {
         console.error(error);
