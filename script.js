@@ -55,7 +55,9 @@ let users = JSON.parse(
 
 function saveData() {
     localStorage.setItem("medicines", JSON.stringify(medicines));
+
     localStorage.setItem("medicineHistory", JSON.stringify(history));
+
     localStorage.setItem(
         "notifiedReminders",
         JSON.stringify([...notifiedReminders])
@@ -86,7 +88,9 @@ signupForm.addEventListener("submit", function(event) {
     event.preventDefault();
 
     const name = document.getElementById("signupName").value.trim();
+
     const email = document.getElementById("signupEmail").value.trim().toLowerCase();
+
     const password = document.getElementById("signupPassword").value;
 
     if (users.some(user => user.email === email)) {
@@ -117,6 +121,7 @@ loginForm.addEventListener("submit", function(event) {
     event.preventDefault();
 
     const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+
     const password = document.getElementById("loginPassword").value;
 
     const user = users.find(function(item) {
@@ -139,9 +144,27 @@ loginForm.addEventListener("submit", function(event) {
 });
 
 
-// 7. SHOW MAIN APPLICATION
+// 7. SERVICE WORKER REGISTRATION
 
-function startApplication() {
+async function registerServiceWorker() {
+
+    if (!("serviceWorker" in navigator)) {
+        throw new Error("Service Worker is not supported.");
+    }
+
+    const registration = await navigator.serviceWorker.register("./sw.js");
+
+    await navigator.serviceWorker.ready;
+
+    return registration;
+}
+
+
+// 8. START APPLICATION
+
+let reminderInterval = null;
+
+async function startApplication() {
 
     const savedUser = localStorage.getItem("loggedInUser");
 
@@ -161,15 +184,37 @@ function startApplication() {
     checkMedicineReminders();
     checkMissedMedicines();
 
-    registerServiceWorker();
+    try {
+        await registerServiceWorker();
+    } catch (error) {
+        console.error("Service Worker error:", error);
+    }
+
+    if (reminderInterval) {
+        clearInterval(reminderInterval);
+    }
+
+    reminderInterval = setInterval(function() {
+
+        if (localStorage.getItem("loggedInUser")) {
+            checkMedicineReminders();
+            checkMissedMedicines();
+        }
+
+    }, 10000);
 }
 
 
-// 8. LOGOUT
+// 9. LOGOUT
 
 logoutBtn.addEventListener("click", function() {
 
     localStorage.removeItem("loggedInUser");
+
+    if (reminderInterval) {
+        clearInterval(reminderInterval);
+        reminderInterval = null;
+    }
 
     authPage.style.display = "flex";
     mainApp.style.display = "none";
@@ -178,9 +223,10 @@ logoutBtn.addEventListener("click", function() {
 });
 
 
-// 9. ADD NEW MEDICINE
+// 10. ADD NEW MEDICINE
 
 medicineForm.addEventListener("submit", function(event) {
+
     event.preventDefault();
 
     const name = medicineName.value.trim();
@@ -206,11 +252,14 @@ medicineForm.addEventListener("submit", function(event) {
     displayMedicines();
     updateDashboard();
 
+    checkMedicineReminders();
+    checkMissedMedicines();
+
     alert("Medicine saved successfully!");
 });
 
 
-// 10. DISPLAY MEDICINES
+// 11. DISPLAY MEDICINES
 
 function displayMedicines() {
 
@@ -260,7 +309,7 @@ function displayMedicines() {
 }
 
 
-// 11. MARK MEDICINE AS TAKEN
+// 12. MARK MEDICINE AS TAKEN
 
 function markTaken(index) {
 
@@ -271,9 +320,11 @@ function markTaken(index) {
     const today = new Date().toLocaleDateString();
 
     const alreadyTaken = history.some(function(item) {
+
         return item.id === medicine.id &&
                item.date === today &&
                item.status === "Taken";
+
     });
 
     if (alreadyTaken) {
@@ -299,7 +350,7 @@ function markTaken(index) {
 }
 
 
-// 12. DELETE MEDICINE
+// 13. DELETE MEDICINE
 
 function deleteMedicine(index) {
 
@@ -318,7 +369,7 @@ function deleteMedicine(index) {
 }
 
 
-// 13. DISPLAY MEDICINE HISTORY
+// 14. DISPLAY HISTORY
 
 function displayHistory() {
 
@@ -352,7 +403,7 @@ function displayHistory() {
 }
 
 
-// 14. UPDATE DASHBOARD
+// 15. UPDATE DASHBOARD
 
 function updateDashboard() {
 
@@ -374,29 +425,12 @@ function updateDashboard() {
 }
 
 
-// 15. REGISTER SERVICE WORKER
-
-async function registerServiceWorker() {
-
-    if (!("serviceWorker" in navigator)) {
-        console.log("Service Worker is not supported.");
-        return null;
-    }
-
-    try {
-        return await navigator.serviceWorker.register("./sw.js");
-    } catch (error) {
-        console.error("Service Worker registration failed:", error);
-        return null;
-    }
-}
-
-
-// 16. ENABLE NOTIFICATIONS BUTTON
+// 16. CREATE NOTIFICATION BUTTON
 
 const notificationButton = document.createElement("button");
 
 notificationButton.textContent = "Enable Notifications";
+
 notificationButton.style.padding = "12px";
 notificationButton.style.margin = "15px";
 notificationButton.style.backgroundColor = "#2878d0";
@@ -405,6 +439,9 @@ notificationButton.style.border = "none";
 notificationButton.style.borderRadius = "6px";
 
 document.querySelector("header").appendChild(notificationButton);
+
+
+// 17. ENABLE NOTIFICATIONS
 
 notificationButton.addEventListener("click", async function() {
 
@@ -424,25 +461,29 @@ notificationButton.addEventListener("click", async function() {
 
         const registration = await registerServiceWorker();
 
-        if (!registration) {
-            alert("Service Worker could not be registered.");
-            return;
-        }
-
         await registration.showNotification("MediAlert Test", {
-            body: "Notifications are enabled successfully!"
+            body: "Notifications are enabled successfully!",
+            icon: "./icon.png",
+            tag: "medialert-test"
         });
+
+        notificationButton.textContent = "Notifications Enabled";
 
         alert("Notifications enabled successfully!");
 
+        checkMedicineReminders();
+
     } catch (error) {
-        console.error(error);
-        alert("Notification setup failed.");
+
+        console.error("Notification error:", error);
+
+        alert("Notification setup failed. Please check browser permissions.");
+
     }
 });
 
 
-// 17. CHECK MEDICINE REMINDERS
+// 18. CHECK MEDICINE REMINDERS
 
 async function checkMedicineReminders() {
 
@@ -477,9 +518,11 @@ async function checkMedicineReminders() {
                 medicine.id + "-" + today + "-" + medicine.time;
 
             const alreadyHandled = history.some(function(item) {
+
                 return item.id === medicine.id &&
                        item.date === today &&
                        (item.status === "Taken" || item.status === "Missed");
+
             });
 
             if (
@@ -493,22 +536,26 @@ async function checkMedicineReminders() {
                     "Medicine Reminder",
                     {
                         body: "Time for your medicine: " + medicine.name,
-                        tag: key
+                        tag: key,
+                        requireInteraction: true
                     }
                 );
 
                 notifiedReminders.add(key);
+
                 saveData();
             }
         }
 
     } catch (error) {
+
         console.error("Reminder error:", error);
+
     }
 }
 
 
-// 18. CHECK MISSED MEDICINES
+// 19. CHECK MISSED MEDICINES
 
 function checkMissedMedicines() {
 
@@ -531,9 +578,11 @@ function checkMissedMedicines() {
         const difference = currentMinutes - medicineMinutes;
 
         const alreadyHandled = history.some(function(item) {
+
             return item.id === medicine.id &&
                    item.date === today &&
                    (item.status === "Taken" || item.status === "Missed");
+
         });
 
         if (difference > 15 && !alreadyHandled) {
@@ -552,32 +601,26 @@ function checkMissedMedicines() {
     });
 
     if (changed) {
+
         saveData();
+
         displayHistory();
+
         updateDashboard();
+
     }
 }
 
 
-// 19. START APPLICATION
+// 20. START APPLICATION
 
 startApplication();
-
-
-// 20. AUTOMATIC REMINDER CHECK
-
-setInterval(function() {
-
-    if (localStorage.getItem("loggedInUser")) {
-        checkMedicineReminders();
-        checkMissedMedicines();
-    }
-
-}, 10000);
 
 
 // 21. WELCOME MESSAGE
 
 function showMessage() {
+
     alert("Welcome to Smart Medicine Alert System!");
+
 }
