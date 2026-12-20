@@ -348,6 +348,17 @@ function checkMissedMedicines() {
 }
 
 // 11. ENABLE NOTIFICATIONS
+
+async function registerServiceWorker() {
+    if (!("serviceWorker" in navigator)) {
+        throw new Error("Service Worker is not supported.");
+    }
+
+    await navigator.serviceWorker.register("./sw.js");
+
+    return await navigator.serviceWorker.ready;
+}
+
 const notificationButton = document.createElement("button");
 
 notificationButton.textContent = "Enable Notifications";
@@ -361,53 +372,93 @@ notificationButton.style.borderRadius = "6px";
 document.body.appendChild(notificationButton);
 
 notificationButton.addEventListener("click", async function() {
-    if (!("Notification" in window)) {
-        alert("Notifications are not supported.");
-        return;
-    }
+    try {
+        if (!("Notification" in window)) {
+            alert("Notifications are not supported.");
+            return;
+        }
 
-    const permission = await Notification.requestPermission();
+        const permission = await Notification.requestPermission();
 
-    if (permission === "granted") {
-        alert("Medicine notifications enabled!");
-    } else {
-        alert("Notification permission not granted.");
+        if (permission !== "granted") {
+            alert("Please allow notifications.");
+            return;
+        }
+
+        await registerServiceWorker();
+
+        alert("Notifications enabled successfully!");
+
+    } catch (error) {
+        console.error(error);
+        alert("Notification setup failed.");
     }
 });
 
+
 // 12. CHECK MEDICINE REMINDERS
-function checkMedicineReminders() {
-    if (
-        !("Notification" in window) ||
-        Notification.permission !== "granted"
-    ) {
+
+async function checkMedicineReminders() {
+if (
+    medicine.time <= currentTime &&
+    !notifiedReminders.has(key) &&
+    !history.some(item =>
+        item.name === medicine.name &&
+        item.date === today &&
+        item.status === "Taken"
+    ) &&
+    !history.some(item =>
+        item.name === medicine.name &&
+        item.date === today &&
+        item.status === "Missed"
+    )
+) {
         return;
     }
 
-    const now = new Date();
+    try {
+        const registration = await navigator.serviceWorker.ready;
 
-    const currentTime =
-        String(now.getHours()).padStart(2, "0") + ":" +
-        String(now.getMinutes()).padStart(2, "0");
+        const now = new Date();
 
-    const today = now.toLocaleDateString();
+        const currentTime =
+            String(now.getHours()).padStart(2, "0") + ":" +
+            String(now.getMinutes()).padStart(2, "0");
 
-    medicines.forEach(function(medicine) {
-        const key = medicine.name + "-" + today + "-" + currentTime;
+        const today = now.toLocaleDateString();
 
-        if (
-            medicine.time === currentTime &&
-            !notifiedReminders.has(key)
-        ) {
-            new Notification("Medicine Reminder", {
-                body: "Time for your scheduled medicine: " + medicine.name
-            });
+        for (const medicine of medicines) {
 
-            notifiedReminders.add(key);
+            const key =
+                medicine.name + "-" + today + "-" + medicine.time;
+
+            if (
+                medicine.time === currentTime &&
+                !notifiedReminders.has(key)
+            ) {
+
+                notifiedReminders.add(key);
+
+                try {
+                    await registration.showNotification(
+                        "Medicine Reminder",
+                        {
+                            body: "Time for your scheduled medicine: " +
+                                medicine.name,
+                            tag: key
+                        }
+                    );
+                } catch (error) {
+                    notifiedReminders.delete(key);
+                    console.error(error);
+                }
+            }
         }
-    });
-}
 
+    } catch (error) {
+        console.error("Reminder error:", error);
+    }
+}
 // 13. START APPLICATION
 function startApplication() {
     displayMedicines();
