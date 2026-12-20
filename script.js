@@ -307,16 +307,18 @@ function displayHistory() {
 }
 
 // 10. MISSED MEDICINE CHECK
+
 function checkMissedMedicines() {
+
     const now = new Date();
 
-    const currentTime =
-        String(now.getHours()).padStart(2, "0") + ":" +
-        String(now.getMinutes()).padStart(2, "0");
+    const currentMinutes =
+        now.getHours() * 60 + now.getMinutes();
 
     const today = now.toLocaleDateString();
 
     medicines.forEach(function(medicine) {
+
         const alreadyTaken = history.some(item =>
             item.name === medicine.name &&
             item.date === today &&
@@ -329,11 +331,17 @@ function checkMissedMedicines() {
             item.status === "Missed"
         );
 
+        const parts = medicine.time.split(":");
+
+        const medicineMinutes =
+            Number(parts[0]) * 60 + Number(parts[1]);
+
         if (
-            medicine.time < currentTime &&
+            currentMinutes - medicineMinutes >= 15 &&
             !alreadyTaken &&
             !alreadyMissed
         ) {
+
             history.push({
                 name: medicine.name,
                 status: "Missed",
